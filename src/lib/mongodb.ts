@@ -3,10 +3,6 @@ import mongoose from "mongoose";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
-if (!MONGODB_URI) {
-  throw new Error("MONGODB_URI is missing in .env.local");
-}
-
 const globalCache = globalThis as typeof globalThis & {
   mongooseCache?: {
     conn: typeof mongoose | null;
@@ -20,18 +16,23 @@ const cache = (globalCache.mongooseCache ??= {
 });
 
 export async function connectDB() {
+  if (!MONGODB_URI) {
+    throw new Error("MONGODB_URI environment variable is missing");
+  }
+
   if (cache.conn) {
     return cache.conn;
   }
 
   if (!cache.promise) {
-   cache.promise = mongoose.connect(MONGODB_URI!);
+    cache.promise = mongoose.connect(MONGODB_URI);
   }
 
   try {
     cache.conn = await cache.promise;
   } catch (error) {
     cache.promise = null;
+    console.error("MongoDB connection failed:", error);
     throw error;
   }
 
