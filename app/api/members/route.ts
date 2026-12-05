@@ -21,12 +21,12 @@ function createReceiptNumber(): string {
   )}`;
 }
 
-// GET: Fetch all members
+// GET: Fetch active (non-archived) members only
 export async function GET() {
   try {
     await connectDB();
 
-    const members = await Member.find({})
+    const members = await Member.find({ isDeleted: { $ne: true } })
       .sort({ createdAt: -1 })
       .lean();
 
@@ -176,6 +176,8 @@ export async function POST(request: Request) {
             joinDate: joiningDate,
             expiryDate,
             status: expiryDate > now ? "Active" : "Expired",
+            isDeleted: false,
+            deletedAt: null,
             notes: typeof notes === "string" ? notes.trim() : "",
           },
         ],

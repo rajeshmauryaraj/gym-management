@@ -9,6 +9,7 @@ const menuItems = [
   { name: "Dashboard", href: "/", icon: "⌂" },
   { name: "Add Member", href: "/add-member", icon: "♙" },
   { name: "Members", href: "/members", icon: "♟" },
+   { name: "Recover Members", href: "/recover-members", icon: "♟" },
   { name: "Fees Collection", href: "/fees-collection", icon: "₹" },
   { name: "Print Receipt", href: "/print-receipt", icon: "₹" },
   { name: "Due Members", href: "/due-members", icon: "◷" },

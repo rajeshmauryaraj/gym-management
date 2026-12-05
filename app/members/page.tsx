@@ -52,6 +52,7 @@ export default function MembersPage() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const loadMembers = useCallback(async () => {
     try {
@@ -90,6 +91,36 @@ export default function MembersPage() {
   useEffect(() => {
     void loadMembers();
   }, [loadMembers]);
+
+  const handleArchiveMember = async (member: Member) => {
+    if (!member._id) {
+      alert("Member ID is missing. Please refresh and try again.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Move ${member.fullName} (${member.memberId}) to Recover Members?\n\nThe member will not be permanently deleted.`
+    );
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(member._id);
+      const response = await fetch("/api/members/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ memberMongoId: member._id }),
+      });
+      const data = (await response.json()) as ApiResponse;
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to move member to Recover Members.");
+      }
+      await loadMembers();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const filteredMembers = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -145,12 +176,20 @@ export default function MembersPage() {
           </p>
         </div>
 
-        <a
-          href="/add-member"
-          className="inline-flex items-center justify-center rounded-xl bg-[#10b981] px-5 py-3 font-bold text-white shadow-sm transition hover:bg-[#3478f6]"
-        >
-          + Add New Member
-        </a>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href="/recover-members"
+            className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-white px-5 py-3 font-bold text-rose-700 shadow-sm transition hover:bg-rose-50"
+          >
+            Deleted Members
+          </a>
+          <a
+            href="/add-member"
+            className="inline-flex items-center justify-center rounded-xl bg-[#10b981] px-5 py-3 font-bold text-white shadow-sm transition hover:bg-[#3478f6]"
+          >
+            + Add New Member
+          </a>
+        </div>
       </div>
 
       {/* Summary cards */}
@@ -253,6 +292,7 @@ export default function MembersPage() {
                 <th className="px-5 py-4 font-semibold">Paid</th>
                 <th className="px-5 py-4 font-semibold">Pending</th>
                 <th className="px-5 py-4 font-semibold">Status</th>
+                <th className="px-5 py-4 font-semibold">Action</th>
               </tr>
             </thead>
 
@@ -260,7 +300,7 @@ export default function MembersPage() {
               {loading && (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={10}
                     className="px-5 py-12 text-center text-slate-500"
                   >
                     Loading registered members...
@@ -331,13 +371,23 @@ export default function MembersPage() {
                         {member.status || "Unknown"}
                       </span>
                     </td>
+                    <td className="whitespace-nowrap px-5 py-4">
+                      <button
+                        type="button"
+                        onClick={() => void handleArchiveMember(member)}
+                        disabled={!member._id || deletingId === member._id}
+                        className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {deletingId === member._id ? "Moving..." : "Delete"}
+                      </button>
+                    </td>
                   </tr>
                 ))}
 
               {!loading && !error && filteredMembers.length === 0 && (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={10}
                     className="px-5 py-12 text-center text-slate-500"
                   >
                     {members.length === 0
