@@ -417,3 +417,185 @@ export async function PATCH(request: Request) {
     await session.endSession();
   }
 }
+
+// PUT: Update existing member details without creating a new invoice
+export async function PUT(request: Request) {
+  try {
+    await connectDB();
+
+    const body = await request.json();
+
+    const {
+      memberMongoId,
+      fullName,
+      mobile,
+      email,
+      gender,
+      dateOfBirth,
+      address,
+      packageName,
+      packageDuration,
+      totalFees,
+      paidFees,
+      joinDate,
+      notes,
+    } = body;
+
+    // Validate member ID
+    if (
+      typeof memberMongoId !== "string" ||
+      !mongoose.isValidObjectId(memberMongoId)
+    ) {
+      return NextResponse.json(
+        { success: false, message: "Invalid member ID." },
+        { status: 400 }
+      );
+    }
+
+    // Validate required fields
+    if (
+      typeof fullName !== "string" ||
+      !fullName.trim() ||
+      typeof mobile !== "string" ||
+      !/^[0-9]{10}$/.test(mobile.trim()) ||
+      !["Male", "Female", "Other"].includes(gender) ||
+      !["Monthly", "3 Months", "Other"].includes(packageName) ||
+      !joinDate
+    ) {
+      return NextResponse.json(
+        { success: false, message: "Please check all required member details." },
+        { status: 400 }
+      );
+    }
+
+    const duration = Number(packageDuration);
+    const fees = Number(totalFees);
+    const paid = Number(paidFees);
+
+    if (
+      !Number.isInteger(duration) ||
+      duration < 1 ||
+      !Number.isFinite(fees) ||
+      fees <= 0 ||
+      !Number.isFinite(paid) ||
+      paid < 0 ||
+      paid > fees
+    ) {
+      return NextResponse.json(
+        { success: false, message: "Please check package duration and fees." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      (packageName === "Monthly" && (duration !== 30 || fees !== 1000)) ||
+      (packageName === "3 Months" && (duration !== 90 || fees !== 2400))
+    ) {
+      return NextResponse.json(
+        { success: false, message: "The selected package details are invalid." },
+        { status: 400 }
+      );
+    }
+
+    const joiningDate = new Date(`${joinDate}T00:00:00`);
+
+    if (Number.isNaN(joiningDate.getTime())) {
+      return NextResponse.json(
+        { success: false, message: "Invalid joining date." },
+        { status: 400 }
+      );
+    }
+
+    const birthDate = dateOfBirth ? new Date(dateOfBirth) : null;
+
+    if (birthDate && Number.isNaN(birthDate.getTime())) {
+      return NextResponse.json(
+        { success: false, message: "Invalid date of birth." },
+        { status: 400 }
+      );
+    }
+
+    // Find existing member
+    const member = await Member.findOne({
+      _id: memberMongoId,
+      isDeleted: { $ne: true },
+    });
+
+    if (!member) {
+      return NextResponse.json(
+        { success: false, message: "Member not found." },
+        { status: 404 }
+      );
+    }
+
+    // Check duplicate mobile number
+    const duplicateMobile = await Member.findOne({
+      mobile: mobile.trim(),
+      _id: { $ne: memberMongoId },
+    });
+
+    if (duplicateMobile) {
+      return NextResponse.json(
+        { success: false, message: "This mobile number is already registered." },
+        { status: 409 }
+      );
+    }
+
+    // Update existing member only
+    const expiryDate = addDays(joiningDate, duration);
+
+    member.fullName = fullName.trim();
+    member.mobile = mobile.trim();
+    member.email = typeof email === "string" ? email.trim() : "";
+    member.gender = gender;
+    member.dateOfBirth = birthDate;
+    member.address = typeof address === "string" ? address.trim() : "";
+    member.packageName = packageName;
+    member.packageDuration = duration;
+    member.totalFees = fees;
+    member.paidFees = paid;
+    member.joinDate = joiningDate;
+    member.expiryDate = expiryDate;
+    member.status = expiryDate > new Date() ? "Active" : "Expired";
+    member.notes = typeof notes === "string" ? notes.trim() : "";
+
+    await member.save();
+    
+    // Update existing registration invoice
+await Payment.updateMany(
+  {
+    member: member._id,
+    note: "Registration payment",
+  },
+  {
+    $set: {
+      memberName: member.fullName,
+      mobile: member.mobile,
+      packageName: member.packageName,
+      packageDuration: member.packageDuration,
+      previousExpiryDate: expiryDate,
+      newExpiryDate: expiryDate,
+    },
+  }
+);
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Member updated successfully.",
+        member,
+      },
+      { status: 200 }
+    );
+  } catch (error: unknown) {
+    console.error("Update member error:", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Unable to update member. Please try again.",
+      },
+      { status: 500 }
+    );
+  }
+}

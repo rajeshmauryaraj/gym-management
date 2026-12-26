@@ -1,6 +1,6 @@
 
 "use client";
-
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
@@ -19,9 +19,9 @@ type Payment = {
 };
 
 const GYM = {
-  name: "MAXX FITNESS",
-  address: "No. 22/5, Gandhi Road, Sadhanandhapuram, Chennai - 600 063",
-  phone: "9962358758 / 7401119997",
+  name: "BODY GARAGE GYM",
+  address:
+    "Bhurarani, Rudrapur, U.S. Nagar, Uttarakhand, India, 263153",
 };
 
 function dateFormat(value: string) {
@@ -145,16 +145,43 @@ export default function PrintReceiptPage() {
       </div>
 
       <article className="receipt mx-auto max-w-3xl border-2 border-slate-800 bg-white p-5 text-slate-900 sm:p-8">
-        <header className="border-b-2 border-slate-800 pb-5 text-center">
-          <h1 className="text-3xl font-black tracking-wide">
-            {GYM.name}
-          </h1>
-          <p className="mt-2 text-sm">{GYM.address}</p>
-          <p className="text-sm">Mobile: {GYM.phone}</p>
-          <h2 className="mt-4 inline-block border-b-2 border-slate-900 text-xl font-bold">
-            PAYMENT RECEIPT
-          </h2>
-        </header>
+    <header className="border-b-2 border-slate-800 pb-4">
+
+  {/* Logo + Gym Details */}
+  <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+
+    {/* Left Logo */}
+    <div className="flex items-center justify-center">
+      <Image
+        src="/images/logo.webp"
+        alt="Body Garage Gym"
+        width={90}
+        height={90}
+        priority
+        className="h-auto w-full max-w-[90px] object-contain"
+      />
+    </div>
+
+    {/* Right Content */}
+    <div className="text-left">
+      <h1 className="text-2xl font-black tracking-wide sm:text-3xl">
+        {GYM.name}
+      </h1>
+
+      <p className="mt-2 text-xs leading-relaxed sm:text-sm">
+       <strong>Address :</strong> {GYM.address}
+      </p>
+    </div>
+  </div>
+
+  {/* Centered Receipt Title */}
+  <div className="mt-2 flex w-full justify-center">
+    <h2 className="inline-block border-b-2 border-slate-900 px-2 pb-1 text-lg font-bold sm:text-xl">
+      PAYMENT RECEIPT
+    </h2>
+  </div>
+
+</header>
 
         <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm">
           <p>

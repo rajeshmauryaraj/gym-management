@@ -7,6 +7,7 @@
 import { FormEvent, useEffect, useState } from "react";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 
 
@@ -50,7 +51,10 @@ type GymPackage = {
 
 export default function AddMemberPage() {
 
+   const router = useRouter();
    const [form, setForm] = useState(initialForm);
+   const [editId, setEditId] = useState("");
+   const [memberLoading, setMemberLoading] = useState(false);
   const [packages, setPackages] = useState<GymPackage[]>([]);
   const [packagesLoading, setPackagesLoading] = useState(true);
 
@@ -60,7 +64,20 @@ export default function AddMemberPage() {
     async function loadPackages() {
       try {
         const response = await fetch("/api/packages", { cache: "no-store" });
-        const data = await response.json();
+      //   const data = await response.json();
+      const responseText = await response.text();
+
+let data;
+
+try {
+  data = responseText ? JSON.parse(responseText) : {};
+} catch {
+  throw new Error("Server returned an invalid response. Please check the Update API.");
+}
+
+if (!response.ok || !data.success) {
+  throw new Error(data.message || "Unable to update member.");
+}
 
         if (!response.ok || !data.success) {
           throw new Error(data.message || "Unable to load packages.");
@@ -72,6 +89,11 @@ export default function AddMemberPage() {
         if (cancelled) return;
 
         setPackages(activePackages);
+
+        // In edit mode, keep the member's existing package and fees.
+        const isEditing = new URLSearchParams(window.location.search).has("edit");
+        if (isEditing) return;
+
         setForm((prev) => {
           if (
             prev.packageName === "Other" &&
@@ -114,7 +136,78 @@ export default function AddMemberPage() {
 
    const [registeredMember, setRegisteredMember] = useState("");
 
+   // Read the selected member ID from /add-member?edit=MEMBER_ID.
+   useEffect(() => {
+      const id = new URLSearchParams(window.location.search).get("edit");
+      if (id) setEditId(id);
+   }, []);
 
+   // Load the selected member after the package list has finished loading.
+   useEffect(() => {
+      if (!editId || packagesLoading) return;
+
+      let cancelled = false;
+
+      async function loadMember() {
+         try {
+            setMemberLoading(true);
+            setError(false);
+            setMessage("");
+
+            const response = await fetch("/api/members", {
+               method: "GET",
+               cache: "no-store",
+            });
+            const data = await response.json();
+
+            if (!response.ok || !data.success || !Array.isArray(data.members)) {
+               throw new Error(data.message || "Unable to load member details.");
+            }
+
+            const member = data.members.find(
+               (item: { _id?: string }) => String(item._id) === editId
+            );
+
+            if (!member) {
+               throw new Error("Member not found. Please return to Members List and try again.");
+            }
+
+            const toInputDate = (value?: string | Date | null) => {
+               if (!value) return "";
+               const date = new Date(value);
+               if (Number.isNaN(date.getTime())) return "";
+               return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+            };
+
+            if (cancelled) return;
+
+            setForm({
+               fullName: member.fullName || "",
+               mobile: member.mobile || "",
+               email: member.email || "",
+               gender: member.gender || "Male",
+               dateOfBirth: toInputDate(member.dateOfBirth),
+               address: member.address || "",
+               packageName: member.packageName || "",
+               packageDuration: String(member.packageDuration ?? 30),
+               totalFees: String(member.totalFees ?? 0),
+               paidFees: String(member.paidFees ?? 0),
+               joinDate: toInputDate(member.joinDate),
+               notes: member.notes || "",
+            });
+         } catch (err) {
+            if (!cancelled) {
+               setError(true);
+               setMessage(err instanceof Error ? err.message : "Unable to load member.");
+            }
+         } finally {
+            if (!cancelled) setMemberLoading(false);
+         }
+      }
+
+      void loadMember();
+      return () => { cancelled = true; };
+   }, [editId, packagesLoading]);
 
    function update(field: string, value: string) {
 
@@ -161,13 +254,12 @@ export default function AddMemberPage() {
       try {
 
          const response = await fetch("/api/members", {
-
-            method: "POST",
-
+            method: editId ? "PUT" : "POST",
             headers: { "Content-Type": "application/json" },
-
-            body: JSON.stringify(form),
-
+            body: JSON.stringify({
+               ...form,
+               ...(editId ? { memberMongoId: editId } : {}),
+            }),
          });
 
 
@@ -186,16 +278,19 @@ export default function AddMemberPage() {
 
          setError(false);
 
+         if (editId) {
+            router.push("/members");
+            router.refresh();
+            return;
+         }
+
          setMessage(data.message);
 
          setRegisteredMember(data.member.memberId);
 
          setForm({
-
             ...initialForm,
-
             joinDate: new Date().toLocaleDateString("en-CA"),
-
          });
 
       } catch (err) {
@@ -248,7 +343,7 @@ export default function AddMemberPage() {
 
                      <span className="mx-2">/</span>
 
-                     <span>Add Member</span>
+                     <span>{editId ? "Edit Member" : "Add Member"}</span>
 
                   </div>
 
@@ -321,6 +416,12 @@ export default function AddMemberPage() {
             )}
 
 
+
+            {memberLoading && (
+               <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-700">
+                  Loading member details...
+               </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
 
@@ -582,6 +683,13 @@ export default function AddMemberPage() {
                       {pkg.name} ({pkg.duration} Days)
                     </option>
                   ))}
+                  {form.packageName &&
+                    form.packageName !== "Other" &&
+                    !packages.some((pkg) => pkg.name === form.packageName) && (
+                      <option value={form.packageName}>
+                        {form.packageName} (Current package)
+                      </option>
+                    )}
                   {!packages.some((pkg) => pkg.name === "Other") && (
                     <option value="__other__">Other Package</option>
                   )}
@@ -745,53 +853,42 @@ export default function AddMemberPage() {
 
 
 
-               <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+              <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
 
-                  <button
+  {/* Reset button - Only Add Mode */}
+  {!editId && (
+    <button
+      type="button"
+      onClick={() => {
+        setForm({
+          ...initialForm,
+          joinDate: new Date().toLocaleDateString("en-CA"),
+        });
+        setMessage("");
+        setRegisteredMember("");
+      }}
+      className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-700 hover:bg-slate-50"
+    >
+      Reset Form
+    </button>
+  )}
 
-                     type="button"
+  {/* Submit Button */}
+  <button
+    type="submit"
+    disabled={loading}
+    className="rounded-xl bg-[#10b981] px-7 py-3 font-bold text-white shadow-sm transition hover:bg-[#3478f6] disabled:cursor-not-allowed disabled:opacity-60"
+  >
+    {loading
+      ? editId
+        ? "Updating..."
+        : "Registering..."
+      : editId
+        ? "Update Member"
+        : "+ Register Member"}
+  </button>
 
-                     onClick={() => {
-
-                        setForm({
-
-                           ...initialForm,
-
-                           joinDate: new Date().toLocaleDateString("en-CA"),
-
-                        });
-
-                        setMessage("");
-
-                        setRegisteredMember("");
-
-                     }}
-
-                     className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-700 hover:bg-slate-50"
-
-                  >
-
-                     Reset Form
-
-                  </button>
-
-
-
-                  <button
-
-                     type="submit"
-
-                     disabled={loading}
-
-                     className="rounded-xl bg-[#10b981] px-7 py-3 font-bold text-white shadow-sm transition hover:bg-[#3478f6] disabled:cursor-not-allowed disabled:opacity-60"
-
-                  >
-
-                     {loading ? "Registering..." : "+ Register Member"}
-
-                  </button>
-
-               </div>
+</div>
 
             </form>
 

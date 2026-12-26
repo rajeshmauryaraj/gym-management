@@ -1,6 +1,7 @@
 
 "use client";
 
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Member = {
@@ -379,7 +380,13 @@ export default function MembersPage() {
                         className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {deletingId === member._id ? "Moving..." : "Delete"}
-                      </button>
+                      </button>&ensp;
+                      <a
+  href={`/add-member?edit=${member._id}`}
+  className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-50"
+>
+  Edit
+</a>
                     </td>
                   </tr>
                 ))}

@@ -1,5 +1,6 @@
 
 "use client";
+import Image from "next/image";
 
 import { useState, type FormEvent } from "react";
 
@@ -67,28 +68,33 @@ export default function LoginPage() {
           <div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full border-[55px] border-emerald-400/10" />
 
           {/* Logo */}
-          <div className="relative z-10 flex items-center gap-3">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400 text-4xl font-bold text-[#172635]">
+          <div className="relative z-10 flex items-center gap-3 justify-center">
+            {/* <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400 text-4xl font-bold text-[#172635]">
               +
-            </div>
+            </div> */}
 
             <div>
-              <h1 className="text-2xl font-extrabold leading-tight">
-                GYM
-                <br />
-                MANAGEMENT
-              </h1>
+             <div className="flex items-center">
+  <Image
+    src="/images/logo.webp"
+    alt="Gym Management"
+    width={140}
+    height={60}
+    priority
+    className="h-auto w-[140px] object-contain"
+  />
+</div>
             </div>
           </div>
 
           {/* Main Content */}
           <div className="relative z-10 pt-[20px] pb-[20px]">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-[2px] text-emerald-300">
+            {/* <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-[2px] text-emerald-300">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
               Admin Portal
-            </span>
+            </span> */}
 
-            <h2 className="mt-7 text-[35px] font-extrabold leading-[1.2] xl:text-[35px]">
+            <h2 className="mt-1 text-[35px] font-extrabold leading-[1.2] xl:text-[35px]">
               Manage Your Gym.
               <span className="mt-2 block text-emerald-400">
                 Grow Your Business.
@@ -136,7 +142,8 @@ export default function LoginPage() {
 
             {/* Mobile Logo */}
             <div className="mb-10 flex items-center justify-center gap-3 lg:hidden">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#172635] text-3xl font-bold text-emerald-400">
+             
+              {/* <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#172635] text-3xl font-bold text-emerald-400">
                 +
               </div>
               <div>
@@ -145,17 +152,28 @@ export default function LoginPage() {
                   <br />
                   MANAGEMENT
                 </h1>
-              </div>
+              </div> */}
+              <div className="flex items-center">
+  <Image
+    src="/images/logo.webp"
+    alt="Gym Management"
+    width={120}
+    height={50}
+    priority
+    className="h-auto w-[120px] object-contain"
+  />
+</div>
+
             </div>
 
-            <div className="mb-9">
-              <div className="mx-auto mb-5 flex h-25 w-25 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-600">
+            <div className="mb-9 text-center">
+              {/* <div className="mx-auto mb-5 flex h-25 w-25 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-600">
   <img
-    src="/images/login-icon.png"
+    src="/images/logo.webp"
     alt="Login"
     className="h-full w-full object-contain"
   />
-</div>
+</div> */}
 
               <h2 className="text-3xl font-extrabold tracking-tight text-[#172635] sm:text-4xl">
                 Welcome Back!
