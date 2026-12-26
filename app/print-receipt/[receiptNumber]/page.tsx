@@ -20,8 +20,8 @@ type Payment = {
 
 const GYM = {
   name: "BODY GARAGE GYM",
-  address:
-    "Bhurarani, Rudrapur, U.S. Nagar, Uttarakhand, India, 263153",
+  address: "Bhurarani, Rudrapur, U.S. Nagar, Uttarakhand, India, 263153",
+  mobile: "+91-9045058950",
 };
 
 function dateFormat(value: string) {
@@ -171,11 +171,14 @@ export default function PrintReceiptPage() {
       <p className="mt-2 text-xs leading-relaxed sm:text-sm">
        <strong>Address :</strong> {GYM.address}
       </p>
+      <p className="mt-2 text-xs leading-relaxed sm:text-sm">
+       <strong>Mob No. :</strong> {GYM.mobile}
+      </p>
     </div>
   </div>
 
   {/* Centered Receipt Title */}
-  <div className="mt-2 flex w-full justify-center">
+  <div className="mt-3 flex w-full justify-center">
     <h2 className="inline-block border-b-2 border-slate-900 px-2 pb-1 text-lg font-bold sm:text-xl">
       PAYMENT RECEIPT
     </h2>
